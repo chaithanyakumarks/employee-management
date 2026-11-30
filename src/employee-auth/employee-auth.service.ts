@@ -70,8 +70,8 @@ export class EmployeeAuthService {
                 }
             }
         } catch(error) {
-            this.logger.log(
-                `Error occurred while creating the employee: ${error}`
+            this.logger.logErrorStack(
+                `Error occurred while creating the employee`, error
             )
             if (error instanceof HttpException) {
                 throw error;
@@ -120,8 +120,8 @@ export class EmployeeAuthService {
                 }
             }
         } catch (error) {
-            this.logger.log(
-                `Error occurred while logging in the employee: ${error}`
+            this.logger.logErrorStack(
+                `Error occurred while logging in the employee`, error
             )
             if (error instanceof HttpException) {
                 throw error;
@@ -132,7 +132,7 @@ export class EmployeeAuthService {
         }
     }
 
-    
+
     async fetchProfile(
         email?: string
     ) {
@@ -165,8 +165,8 @@ export class EmployeeAuthService {
                 }
             }
         } catch (error) {
-            this.logger.log(
-                `Error occurred while fetching the employee profile: ${error}`
+            this.logger.logErrorStack(
+                `Error occurred while fetching the employee profile`, error
             )
             if (error instanceof HttpException) {
                 throw error;
