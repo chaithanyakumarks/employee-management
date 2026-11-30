@@ -7,6 +7,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Employee } from './entities/employee.entity.js';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
+import type { JwtModuleOptions } from '@nestjs/jwt';
 import { JwtStrategy } from './strategies/jwt.strategy.js';
 import { ConfigService } from '@nestjs/config';
 import { RolesGuard } from '../common/guards/roles.guard.js';
@@ -19,10 +20,13 @@ import { RolesGuard } from '../common/guards/roles.guard.js';
         }),
         JwtModule.registerAsync({
             inject: [ConfigService],
-            useFactory: (configService: ConfigService) => ({
-                secret: configService.getOrThrow<string>('JWT_SECRET') || 'your_jwt_secret_key',
+            useFactory: (configService: ConfigService): JwtModuleOptions => ({
+                secret: configService.getOrThrow<string>('JWT_SECRET'),
                 signOptions: {
-                    expiresIn: '15m',
+                    expiresIn:
+                        configService.get<
+                            NonNullable<JwtModuleOptions['signOptions']>['expiresIn']
+                        >('TOKEN_EXPIRES_IN') ?? '15m',
                 },
             }),
         }),

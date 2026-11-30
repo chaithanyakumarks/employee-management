@@ -1,4 +1,9 @@
-import { NotFoundException } from '@nestjs/common'
+import {
+    InternalServerErrorException,
+    NotFoundException,
+    UnauthorizedException,
+} from '@nestjs/common'
+import { ConfigService } from '@nestjs/config'
 import { JwtService } from '@nestjs/jwt'
 import { Repository, ILike } from 'typeorm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,6 +13,7 @@ import { EmployeeService } from '../../src/employee/employee.service.js'
 import { EmployeeStatus } from '../../src/employee/entities/employee-status.enum.js'
 import { Employee } from '../../src/employee/entities/employee.entity.js'
 import * as bcrypt from 'bcrypt'
+import { EmployeeAuthService } from '../../src/employee-auth/employee-auth.service.js';
 
 vi.mock('bcrypt', () => ({
     hash: vi.fn(),
@@ -46,10 +52,18 @@ describe('EmployeeService', () => {
     }
     const logger = { log: vi.fn() }
     const jwtService = { sign: vi.fn() }
+    const configService = { getOrThrow: vi.fn(() => '15m') }
+    
     const service = new EmployeeService(
         employeeRepository as unknown as Repository<Employee>,
         logger as unknown as EmployeeLoggerService,
         jwtService as unknown as JwtService,
+    )
+    const authService = new EmployeeAuthService(
+        employeeRepository as unknown as Repository<Employee>,
+        logger as unknown as EmployeeLoggerService,
+        jwtService as unknown as JwtService,
+        configService as unknown as ConfigService,
     )
 
     beforeEach(() => {
@@ -58,7 +72,17 @@ describe('EmployeeService', () => {
 
     describe('getEmployeeList', () => {
         it('returns a page of employees without passwords', async () => {
-            employeeRepository.findAndCount.mockResolvedValue([[employee], 25])
+            const safeEmployee = {
+                id: employee.id,
+                employeeId: employee.employeeId,
+                name: employee.name,
+                email: employee.email,
+                department: employee.department,
+                employmentStatus: employee.employmentStatus,
+                role: employee.role,
+                joiningDate: employee.joiningDate,
+            }
+            employeeRepository.findAndCount.mockResolvedValue([[safeEmployee], 25])
 
             const result = await service.getEmployeeList({
                 ...listQuery,
@@ -77,7 +101,7 @@ describe('EmployeeService', () => {
                 }),
             )
             expect(result).toEqual({
-                employees: [employee],
+                employees: [safeEmployee],
                 pagination: {
                     total: 25,
                     page: 2,
@@ -111,12 +135,12 @@ describe('EmployeeService', () => {
             )
         })
 
-        it('returns a failure message when the query throws', async () => {
+        it('throws an internal server error when the query fails', async () => {
             employeeRepository.findAndCount.mockRejectedValue(new Error('db down'))
 
-            await expect(service.getEmployeeList(listQuery)).resolves.toEqual({
-                message: 'Failed to fetch the employees list',
-            })
+            await expect(service.getEmployeeList(listQuery)).rejects.toBeInstanceOf(
+                InternalServerErrorException,
+            )
         })
     })
 
@@ -154,7 +178,7 @@ describe('EmployeeService', () => {
             vi.mocked(bcrypt.hash).mockResolvedValue('hashed-password' as never)
             employeeRepository.save.mockImplementation(async (value) => value)
 
-            const result = await service.createEmployee(createDto)
+            const result = await authService.createEmployee(createDto)
 
             expect(bcrypt.hash).toHaveBeenCalledWith('password1', 12)
             expect(employeeRepository.create).toHaveBeenCalledWith(
@@ -180,9 +204,9 @@ describe('EmployeeService', () => {
         it('rejects a duplicate email before checking the employee id', async () => {
             employeeRepository.findOne.mockResolvedValueOnce(employee)
 
-            await expect(service.createEmployee(createDto)).resolves.toEqual({
-                message: 'Employee with this email already exists',
-            })
+            await expect(authService.createEmployee(createDto)).rejects.toThrow(
+                'Employee with this email already exists',
+            )
             expect(employeeRepository.save).not.toHaveBeenCalled()
         })
 
@@ -191,9 +215,9 @@ describe('EmployeeService', () => {
                 .mockResolvedValueOnce(null)
                 .mockResolvedValueOnce(employee)
 
-            await expect(service.createEmployee(createDto)).resolves.toEqual({
-                message: 'Employee with this ID already exists',
-            })
+            await expect(authService.createEmployee(createDto)).rejects.toThrow(
+                'Employee with this ID already exists',
+            )
         })
     })
 
@@ -268,7 +292,7 @@ describe('EmployeeService', () => {
             vi.mocked(bcrypt.compare).mockResolvedValue(true as never)
             jwtService.sign.mockReturnValue('signed-token')
 
-            const result = await service.loginEmployee(credentials)
+            const result = await authService.loginEmployee(credentials)
 
             expect(jwtService.sign).toHaveBeenCalledWith({
                 email: 'test@example.com',
@@ -290,9 +314,9 @@ describe('EmployeeService', () => {
         it('rejects an unknown email', async () => {
             employeeRepository.findOne.mockResolvedValue(null)
 
-            await expect(service.loginEmployee(credentials)).resolves.toEqual({
-                message: 'Failed to login the employee',
-            })
+            await expect(authService.loginEmployee(credentials)).rejects.toThrow(
+                UnauthorizedException,
+            )
             expect(jwtService.sign).not.toHaveBeenCalled()
         })
 
@@ -300,9 +324,9 @@ describe('EmployeeService', () => {
             employeeRepository.findOne.mockResolvedValue(employee)
             vi.mocked(bcrypt.compare).mockResolvedValue(false as never)
 
-            await expect(service.loginEmployee(credentials)).resolves.toEqual({
-                message: 'Failed to login the employee',
-            })
+            await expect(authService.loginEmployee(credentials)).rejects.toThrow(
+                UnauthorizedException,
+            )
             expect(jwtService.sign).not.toHaveBeenCalled()
         })
     })
@@ -311,7 +335,7 @@ describe('EmployeeService', () => {
         it('returns the profile for the signed-in email', async () => {
             employeeRepository.findOne.mockResolvedValue(employee)
 
-            await expect(service.fetchProfile('ada@example.com')).resolves.toEqual({
+            await expect(authService.fetchProfile('ada@example.com')).resolves.toEqual({
                 employee,
             })
             expect(employeeRepository.findOne).toHaveBeenCalledWith(
@@ -323,15 +347,15 @@ describe('EmployeeService', () => {
         })
 
         it('fails when the request has no email', async () => {
-            await expect(service.fetchProfile()).resolves.toEqual({
-                message: 'Failed to fetch the employee profile',
-            })
+            await expect(authService.fetchProfile()).rejects.toThrow(
+                UnauthorizedException,
+            )
         })
 
         it('returns a not-found message when the profile is missing', async () => {
             employeeRepository.findOne.mockResolvedValue(null)
 
-            await expect(service.fetchProfile('missing@example.com')).resolves.toEqual({
+            await expect(authService.fetchProfile('missing@example.com')).resolves.toEqual({
                 message: 'Employee profile is not found!',
             })
         })

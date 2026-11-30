@@ -58,6 +58,16 @@ export class EmployeeService {
                 skip,
                 take: pageSize,
                 where,
+                select: {
+                    id: true,
+                    employeeId: true,
+                    name: true,
+                    email: true,
+                    department: true,
+                    employmentStatus: true,
+                    role: true,
+                    joiningDate: true,
+                },
                 order: {
                     [sortBy]: sortOrder
                 },

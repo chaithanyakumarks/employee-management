@@ -1,14 +1,13 @@
 import { Injectable, NotFoundException, UnauthorizedException, InternalServerErrorException, HttpException } from '@nestjs/common'
 import { EmployeeLoggerService } from '../employee-logger/employee-logger.service.js'
 import { CreateEmployeeDto } from '../employee/dto/create.employee.dto.js'
-import { UpdateEmployeeDto } from '../employee/dto/update.employee.dto.js'
 import { Employee } from '../employee/entities/employee.entity.js'
 import { Repository } from 'typeorm'
 import { InjectRepository } from '@nestjs/typeorm'
-import { EmployeeQueryDto } from '../employee/dto/employee.query.dto.js'
 import { LoginDto } from '../employee/dto/login.dto.js'
 import { JwtService } from '@nestjs/jwt'
 import * as bcrypt from 'bcrypt'
+import { ConfigService } from '@nestjs/config'
 
 @Injectable()
 export class EmployeeAuthService {
@@ -18,6 +17,7 @@ export class EmployeeAuthService {
         private employeeRepository: Repository<Employee>,
         private readonly logger: EmployeeLoggerService,
         private readonly jwtService: JwtService,
+        private readonly configService: ConfigService
     ) {}
     
 
@@ -114,7 +114,7 @@ export class EmployeeAuthService {
                 message: 'Login successful',
                 accessToken: token,
                 tokenType: 'Bearer',
-                expiresIn: '15m',
+                expiresIn: this.configService.getOrThrow<string>('TOKEN_EXPIRES_IN'),
                 user: {
                     employeeId: employee.employeeId,
                     email: employee.email,

@@ -46,16 +46,15 @@ describe('EmployeeController access', () => {
 
 describe('EmployeeController', () => {
     const employeeService = {
-        loginEmployee: vi.fn(),
         getEmployeeList: vi.fn(),
-        fetchProfile: vi.fn(),
-        createEmployee: vi.fn(),
         fetchEmployeeById: vi.fn(),
         updateEmployeeById: vi.fn(),
         removeEmployee: vi.fn(),
     }
     const employeeAuthService = {
-        
+        loginEmployee: vi.fn(),
+        createEmployee: vi.fn(),
+        fetchProfile: vi.fn(),
     }
     const controller = new EmployeeController(
         employeeService as unknown as EmployeeService,
@@ -68,16 +67,18 @@ describe('EmployeeController', () => {
 
     it('delegates login to the service', async () => {
         const credentials = { email: 'ada@example.com', password: 'password1' }
-        employeeService.loginEmployee.mockResolvedValue({ message: 'Login successful' })
+        employeeAuthService.loginEmployee.mockResolvedValue({ message: 'Login successful' })
 
         await expect(controller.loginEmployee(credentials)).resolves.toEqual({
             message: 'Login successful',
         })
-        expect(employeeService.loginEmployee).toHaveBeenCalledWith(credentials)
+        expect(employeeAuthService.loginEmployee).toHaveBeenCalledWith(credentials)
     })
 
     it('loads the signed-in profile from the token email', async () => {
-        employeeService.fetchProfile.mockResolvedValue({ employee: { email: 'ada@example.com' } })
+        employeeAuthService.fetchProfile.mockResolvedValue({
+            employee: { email: 'ada@example.com' },
+        })
 
         await controller.fetchProfile({
             user: {
@@ -87,7 +88,7 @@ describe('EmployeeController', () => {
             },
         } as never)
 
-        expect(employeeService.fetchProfile).toHaveBeenCalledWith('ada@example.com')
+        expect(employeeAuthService.fetchProfile).toHaveBeenCalledWith('ada@example.com')
     })
 
     it('delegates create, update, and delete to the service', async () => {
@@ -106,7 +107,7 @@ describe('EmployeeController', () => {
         await controller.updateEmployeeById('EMP001', updateDto)
         await controller.removeEmployee('EMP001')
 
-        expect(employeeService.createEmployee).toHaveBeenCalledWith(createDto)
+        expect(employeeAuthService.createEmployee).toHaveBeenCalledWith(createDto)
         expect(employeeService.updateEmployeeById).toHaveBeenCalledWith('EMP001', updateDto)
         expect(employeeService.removeEmployee).toHaveBeenCalledWith('EMP001')
     })
