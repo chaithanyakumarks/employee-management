@@ -1,0 +1,179 @@
+import { Injectable, NotFoundException, UnauthorizedException, InternalServerErrorException, HttpException } from '@nestjs/common'
+import { EmployeeLoggerService } from '../employee-logger/employee-logger.service.js'
+import { CreateEmployeeDto } from '../employee/dto/create.employee.dto.js'
+import { UpdateEmployeeDto } from '../employee/dto/update.employee.dto.js'
+import { Employee } from '../employee/entities/employee.entity.js'
+import { Repository } from 'typeorm'
+import { InjectRepository } from '@nestjs/typeorm'
+import { EmployeeQueryDto } from '../employee/dto/employee.query.dto.js'
+import { LoginDto } from '../employee/dto/login.dto.js'
+import { JwtService } from '@nestjs/jwt'
+import * as bcrypt from 'bcrypt'
+
+@Injectable()
+export class EmployeeAuthService {
+
+        constructor(
+        @InjectRepository(Employee)
+        private employeeRepository: Repository<Employee>,
+        private readonly logger: EmployeeLoggerService,
+        private readonly jwtService: JwtService,
+    ) {}
+    
+
+    async createEmployee(
+        createEmployeeDto: CreateEmployeeDto
+    ) {
+        this.logger.log('Creating new employee')
+        if (!createEmployeeDto) {
+            return {
+                message: 'Request body is empty'
+            }
+        }
+        this.logger.log(createEmployeeDto.email);
+        const duplicateEmployee = await this.employeeRepository.findOne({ where: {
+            email: createEmployeeDto.email
+        }})
+        if (duplicateEmployee) {
+            throw new UnauthorizedException('Employee with this email already exists')
+        }
+        const employeeIdExists = await this.employeeRepository.findOne({ where: {
+            employeeId: createEmployeeDto.employeeId
+        }})
+        if (employeeIdExists) {
+            throw new UnauthorizedException('Employee with this ID already exists')
+        }
+
+        try {
+            const hashedPassword = await bcrypt.hash(
+                createEmployeeDto.password,
+                12,
+            )
+
+            const joiningDate = new Date(createEmployeeDto.joiningDate);
+            const employeeInfo = {
+                ...createEmployeeDto,
+                joiningDate: joiningDate,
+                password: hashedPassword
+            }
+
+            const newEmployee = this.employeeRepository.create(employeeInfo);
+            let employee = await this.employeeRepository.save(newEmployee);
+            return {
+                employee: {
+                    employeeId: employee.employeeId,
+                    name: employee.name,
+                    email: employee.email,
+                    department: employee.department,
+                    employmentStatus: employee.employmentStatus,
+                    joiningDate: employee.joiningDate
+                }
+            }
+        } catch(error) {
+            this.logger.log(
+                `Error occurred while creating the employee: ${error}`
+            )
+            if (error instanceof HttpException) {
+                throw error;
+            }
+            throw new InternalServerErrorException(
+                'Failed to create the employee'
+            )
+        }
+    }
+
+    async loginEmployee(
+        loginEmployeeDto: LoginDto
+    ) {
+        this.logger.log(`Logging in employee with email: ${loginEmployeeDto.email}`)
+        const { email, password } = loginEmployeeDto
+        const employee = await this.employeeRepository.findOne({ where: {
+            email: email
+        }})
+        if (!employee) {
+            throw new UnauthorizedException('Invalid email or password')
+        }
+
+        const isPasswordValid = await bcrypt.compare(password, employee.password)
+        if (!isPasswordValid) {
+            throw new UnauthorizedException('Invalid email or password')
+        }
+
+        const payload = {
+            email: employee.email,
+            id: employee.id,
+            role: employee.role
+        }
+        try {
+
+            const token = await this.jwtService.sign(payload)
+            this.logger.log(`Token has generated for email: ${loginEmployeeDto.email}`)
+
+            return {
+                message: 'Login successful',
+                accessToken: token,
+                tokenType: 'Bearer',
+                expiresIn: '15m',
+                user: {
+                    employeeId: employee.employeeId,
+                    email: employee.email,
+                }
+            }
+        } catch (error) {
+            this.logger.log(
+                `Error occurred while logging in the employee: ${error}`
+            )
+            if (error instanceof HttpException) {
+                throw error;
+            }
+            throw new InternalServerErrorException(
+                'Failed to login the employee'
+            )
+        }
+    }
+
+    
+    async fetchProfile(
+        email?: string
+    ) {
+        this.logger.log('Fetching employee profile')
+        if (!email) {
+            throw new UnauthorizedException('User email not found');
+        }
+
+        try {
+            const employee = await this.employeeRepository.findOne({
+                select: {
+                    employeeId: true,
+                    name: true,
+                    email: true,
+                    department: true,
+                    employmentStatus: true,
+                    joiningDate: true
+                },
+                where: {
+                    email
+                }
+            })
+            if (employee) {
+                return {
+                    employee
+                }
+            } else {
+                return {
+                    message: `Employee profile is not found!`
+                }
+            }
+        } catch (error) {
+            this.logger.log(
+                `Error occurred while fetching the employee profile: ${error}`
+            )
+            if (error instanceof HttpException) {
+                throw error;
+            }
+            throw new InternalServerErrorException(
+                `Failed to fetch the employee profile`
+            )
+        }
+    }
+}

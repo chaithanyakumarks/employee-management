@@ -26,7 +26,7 @@ import { CreateEmployeeDto } from './dto/create.employee.dto.js';
 import { UpdateEmployeeDto } from './dto/update.employee.dto.js';
 import { EmployeeQueryDto } from './dto/employee.query.dto.js';
 import { LoginDto } from './dto/login.dto.js';
-import { JwtAuthGuard } from '../auth-guard/jwt-auth.guard.js';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
 import { AuthenticatedUser } from './interface/authenticated-user.interface.js';
 import type { Request as ExpressRequest } from 'express';
 import { Roles } from '../common/decorators/roles.decorator.js';
@@ -46,11 +46,15 @@ import {
   MessageResponseDto,
   UpdateEmployeeResponseDto,
 } from './dto/employee.response.dto.js';
+import { EmployeeAuthService } from '../employee-auth/employee-auth.service.js';
 
 
 @Controller('employee')
 export class EmployeeController {
-  constructor(private readonly employeeService: EmployeeService) {}
+  constructor(
+    private readonly employeeService: EmployeeService,
+    private readonly employeeAuthService: EmployeeAuthService
+  ) {}
 
   @Post('login')
   @ApiTags('Authentication')
@@ -68,7 +72,7 @@ export class EmployeeController {
     type: ValidationErrorResponseDto,
   })
   loginEmployee(@Body() loginEmployeeDto: LoginDto) {
-    return this.employeeService.loginEmployee(loginEmployeeDto);
+    return this.employeeAuthService.loginEmployee(loginEmployeeDto);
   }
 
   @Get()
@@ -116,7 +120,7 @@ export class EmployeeController {
   })
   fetchProfile(@Request() req: ExpressRequest) {
     const { email } = req.user as AuthenticatedUser;
-    return this.employeeService.fetchProfile(email);
+    return this.employeeAuthService.fetchProfile(email);
   }
 
   @Post('create')
@@ -147,7 +151,7 @@ export class EmployeeController {
     type: ForbiddenErrorResponseDto,
   })
   createEmployee(@Body() createEmployeeDto: CreateEmployeeDto) {
-    return this.employeeService.createEmployee(createEmployeeDto);
+    return this.employeeAuthService.createEmployee(createEmployeeDto);
   }
 
   @Get(':id')

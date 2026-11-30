@@ -1,13 +1,14 @@
 import 'reflect-metadata'
 import { GUARDS_METADATA } from '@nestjs/common/constants.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { JwtAuthGuard } from '../../src/auth-guard/jwt-auth.guard.js'
+import { JwtAuthGuard } from '../../src/common/guards/jwt-auth.guard.js'
 import { ROLES_KEY } from '../../src/common/decorators/roles.decorator.js'
 import { RolesGuard } from '../../src/common/guards/roles.guard.js'
 import { UserRole } from '../../src/common/enums/user-role.enum.js'
 import { EmployeeController } from '../../src/employee/employee.controller.js'
 import { EmployeeService } from '../../src/employee/employee.service.js'
 import { EmployeeStatus } from '../../src/employee/entities/employee-status.enum.js'
+import { EmployeeAuthService } from '../../src/employee-auth/employee-auth.service.js';
 
 describe('EmployeeController access', () => {
     const handler = (name: keyof EmployeeController) =>
@@ -53,8 +54,12 @@ describe('EmployeeController', () => {
         updateEmployeeById: vi.fn(),
         removeEmployee: vi.fn(),
     }
+    const employeeAuthService = {
+        
+    }
     const controller = new EmployeeController(
         employeeService as unknown as EmployeeService,
+        employeeAuthService as unknown as EmployeeAuthService
     )
 
     beforeEach(() => {
