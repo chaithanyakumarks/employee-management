@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, NotFoundException, UnauthorizedException, InternalServerErrorException, HttpException } from '@nestjs/common';
 import { EmployeeLoggerService } from '../employee-logger/employee-logger.service.js';
 import { CreateEmployeeDto } from './dto/create.employee.dto.js';
 import { UpdateEmployeeDto } from './dto/update.employee.dto.js';
@@ -88,10 +88,13 @@ export class EmployeeService {
         } catch (error) {
             this.logger.log(
                 `Error occurred while fetching the employees: ${error}`
-            );
-            return {
-                message: 'Failed to fetch the employees list'
-            };
+            )
+            if (error instanceof HttpException) {
+                throw error;
+            }
+            throw new InternalServerErrorException(
+                'Failed to fetch employee'
+            )
         }
     }
 
@@ -123,10 +126,13 @@ export class EmployeeService {
         } catch (error) {
             this.logger.log(
                 `Error occurred while fetching the employee: ${error}`
-            );
-            return {
-                message: `Failed to fetch the employee by id ${id}`
-            };
+            )
+            if (error instanceof HttpException) {
+                throw error;
+            }
+            throw new InternalServerErrorException(
+                'Failed to fetch employee'
+            )
         }
     }
 
@@ -183,10 +189,13 @@ export class EmployeeService {
         } catch (error) {
             this.logger.log(
                 `Error occurred while updating the employee: ${error}`
-            );
-            return {
-                message: `Failed to update the employee for id ${id}`
-            };
+            )
+            if (error instanceof HttpException) {
+                throw error;
+            }
+            throw new InternalServerErrorException(
+                `Failed to update the employee for id ${id}`
+            )
         }
     }
 
@@ -244,9 +253,12 @@ export class EmployeeService {
             this.logger.log(
                 `Error occurred while creating the employee: ${error}`
             )
-            return {
-                message: 'Failed to create the employee'
+            if (error instanceof HttpException) {
+                throw error;
             }
+            throw new InternalServerErrorException(
+                'Failed to create the employee'
+            )
         }
     }
 
@@ -266,10 +278,13 @@ export class EmployeeService {
         } catch (error) {
             this.logger.log(
                 `Error occurred while removing the employee: ${error}`
-            );
-            return {
-                message: 'Failed to remove the employee from the list'
-            };
+            )
+            if (error instanceof HttpException) {
+                throw error;
+            }
+            throw new InternalServerErrorException(
+                'Failed to remove the employee from the list'
+            )
         }
     }
 
@@ -277,25 +292,26 @@ export class EmployeeService {
         loginEmployeeDto: LoginDto
     ) {
         this.logger.log(`Logging in employee with email: ${loginEmployeeDto.email}`)
+        const { email, password } = loginEmployeeDto
+        const employee = await this.employeeRepository.findOne({ where: {
+            email: email
+        }})
+        if (!employee) {
+            throw new UnauthorizedException('Invalid email or password')
+        }
+
+        const isPasswordValid = await bcrypt.compare(password, employee.password)
+        if (!isPasswordValid) {
+            throw new UnauthorizedException('Invalid email or password')
+        }
+
+        const payload = {
+            email: employee.email,
+            id: employee.id,
+            role: employee.role
+        }
         try {
-            const { email, password } = loginEmployeeDto
-            const employee = await this.employeeRepository.findOne({ where: {
-                email: email
-            }})
-            if (!employee) {
-                throw new UnauthorizedException('Invalid email or password')
-            }
 
-            const isPasswordValid = await bcrypt.compare(password, employee.password)
-            if (!isPasswordValid) {
-                throw new UnauthorizedException('Invalid email or password')
-            }
-
-            const payload = {
-                email: employee.email,
-                id: employee.id,
-                role: employee.role
-            }
             const token = await this.jwtService.sign(payload)
             this.logger.log(`Token has generated for email: ${loginEmployeeDto.email}`)
 
@@ -312,10 +328,13 @@ export class EmployeeService {
         } catch (error) {
             this.logger.log(
                 `Error occurred while logging in the employee: ${error}`
-            );
-            return {
-                message: 'Failed to login the employee'
-            };
+            )
+            if (error instanceof HttpException) {
+                throw error;
+            }
+            throw new InternalServerErrorException(
+                'Failed to login the employee'
+            )
         }
     }
 
@@ -323,11 +342,11 @@ export class EmployeeService {
         email?: string
     ) {
         this.logger.log('Fetching employee profile')
-        try {
-            if (!email) {
-                throw new UnauthorizedException('User email not found');
-            }
+        if (!email) {
+            throw new UnauthorizedException('User email not found');
+        }
 
+        try {
             const employee = await this.employeeRepository.findOne({
                 select: {
                     employeeId: true,
@@ -353,10 +372,13 @@ export class EmployeeService {
         } catch (error) {
             this.logger.log(
                 `Error occurred while fetching the employee profile: ${error}`
-            );
-            return {
-                message: `Failed to fetch the employee profile`
-            };
+            )
+            if (error instanceof HttpException) {
+                throw error;
+            }
+            throw new InternalServerErrorException(
+                `Failed to fetch the employee profile`
+            )
         }
     }
 }

@@ -115,7 +115,6 @@ export class EmployeeController {
     type: UnauthorizedErrorResponseDto,
   })
   fetchProfile(@Request() req: ExpressRequest) {
-    console.log('Request user:', req.user);
     const { email } = req.user as AuthenticatedUser;
     return this.employeeService.fetchProfile(email);
   }
