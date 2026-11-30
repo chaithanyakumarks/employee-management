@@ -19,7 +19,7 @@ import { RolesGuard } from '../common/guards/roles.guard.js';
         JwtModule.registerAsync({
             inject: [ConfigService],
             useFactory: (configService: ConfigService) => ({
-                secret: configService.getOrThrow<string>('JWT_SECRET'),
+                secret: configService.getOrThrow<string>('JWT_SECRET') || 'your_jwt_secret_key',
                 signOptions: {
                     expiresIn: '15m',
                 },

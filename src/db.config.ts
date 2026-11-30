@@ -9,15 +9,16 @@ dotenv.config();
 const currentDir = dirname(fileURLToPath(import.meta.url))
 
 export const dataSourceOptions: DataSourceOptions = {
-    url: process.env.DB_URL,
-    type: process.env.DB_TYPE as 'postgres',
+    url: process.env.DB_URL || 'postgresql://postgres:postgres@localhost:5432/employee_directory',
+    type: process.env.DB_TYPE as 'postgres' || 'postgres',
     entities: [
         join(currentDir, '/**/*.entity{.ts,.js}')
     ],
     migrations: [
-        join(currentDir, '/**/migration{.ts,.js}')
+        join(currentDir, 'migrations/*.{ts,js}')
     ],
-    synchronize: process.env.DB_SYNCHRONIZE === 'true'
+    synchronize: process.env.DB_SYNCHRONIZE === 'true',
+    migrationsRun: false
 }
 
 const dataSource = new DataSource(dataSourceOptions)

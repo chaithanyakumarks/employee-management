@@ -21,11 +21,11 @@
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "seed:admin": "nest build && node dist/database/seeds/seed-admin.js",
-    "typeorm": "typeorm-ts-node-commonjs",
-    "migration:generate": "npm run build && npm run typeorm -- migration:generate src/migrations/migration -d dist/db.config.js",
-    "migration:create": "npm run typeorm -- migration:create",
+    "typeorm": "typeorm",
+    "migration:generate": "npm run build && npm run typeorm -- migration:generate src/migrations/CreateEmployeeTables -d dist/db.config.js",
+    "migration:create": "npm run typeorm -- migration:create src/migrations/CreateEmployeeTables",
     "migration:run": "npm run build && npm run typeorm -- migration:run -d dist/db.config.js",
-    "migration:revert": "npm run build && npm run typeorm -- migration:revert -d dist/data-source.js"
+    "migration:revert": "npm run build && npm run typeorm -- migration:revert -d dist/db.config.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

@@ -55,14 +55,6 @@ export class EmployeeService {
 
             const skip = (currentPage - 1) * pageSize;
             const [employees, total] = await this.employeeRepository.findAndCount({
-                select: {
-                    employeeId: true,
-                    name: true,
-                    email: true,
-                    department: true,
-                    employmentStatus: true,
-                    joiningDate: true
-                },
                 skip,
                 take: pageSize,
                 where,
@@ -104,15 +96,7 @@ export class EmployeeService {
             const employee = await this.employeeRepository.findOne({
                 where: {
                     employeeId: id
-                },
-                select: {
-                    employeeId: true,
-                    name: true,
-                    email: true,
-                    department: true,
-                    employmentStatus: true,
-                    joiningDate: true
-                },
+                }
             })
             if (employee) {
                 return {
@@ -206,25 +190,21 @@ export class EmployeeService {
                 message: 'Request body is empty'
             }
         }
-        try {
-            this.logger.log(createEmployeeDto.email);
-            const duplicateEmployee = await this.employeeRepository.findOne({ where: {
-                email: createEmployeeDto.email
-            }})
-            if (duplicateEmployee) {
-                return {
-                    message: 'Employee with this email already exists'
-                };
-            }
-            const employeeIdExists = await this.employeeRepository.findOne({ where: {
-                employeeId: createEmployeeDto.employeeId
-            }})
-            if (employeeIdExists) {
-                return {
-                    message: 'Employee with this ID already exists'
-                };
-            }
+        this.logger.log(createEmployeeDto.email);
+        const duplicateEmployee = await this.employeeRepository.findOne({ where: {
+            email: createEmployeeDto.email
+        }})
+        if (duplicateEmployee) {
+            throw new UnauthorizedException('Employee with this email already exists')
+        }
+        const employeeIdExists = await this.employeeRepository.findOne({ where: {
+            employeeId: createEmployeeDto.employeeId
+        }})
+        if (employeeIdExists) {
+            throw new UnauthorizedException('Employee with this ID already exists')
+        }
 
+        try {
             const hashedPassword = await bcrypt.hash(
                 createEmployeeDto.password,
                 12,

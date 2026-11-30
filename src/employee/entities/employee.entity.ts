@@ -1,13 +1,14 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger'
 import {
   Entity,
   Column,
   PrimaryGeneratedColumn,
   CreateDateColumn,
-} from 'typeorm';
-import { EmployeeStatus } from './employee-status.enum.js';
-import { MinLength } from 'class-validator';
-import { UserRole } from '../../common/enums/user-role.enum.js';
+} from 'typeorm'
+import { EmployeeStatus } from './employee-status.enum.js'
+import { MinLength } from 'class-validator'
+import { UserRole } from '../../common/enums/user-role.enum.js'
+import { Exclude } from 'class-transformer'
 
 @Entity()
 export class Employee {
@@ -90,8 +91,9 @@ export class Employee {
     description: 'Stored as a bcrypt hash and omitted from API responses.',
   })
   @Column({
-    type: 'varchar',
+    type: 'varchar'
   })
   @MinLength(8)
+  @Exclude({ toPlainOnly: true })
   password: string;
 }

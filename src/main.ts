@@ -5,11 +5,17 @@ import { ValidationPipe } from '@nestjs/common/pipes/validation.pipe.js'
 import { UtilsInterceptor } from './utils/utils.interceptor.js'
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger'
 import { Employee } from './employee/entities/employee.entity.js'
+import { ClassSerializerInterceptor } from '@nestjs/common'
+import { Reflector } from '@nestjs/core'
 
 process.loadEnvFile()
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule)
+
+  app.useGlobalInterceptors(
+    new ClassSerializerInterceptor(app.get(Reflector)),
+  )
 
   app.useGlobalPipes(
     new ValidationPipe({
@@ -17,7 +23,7 @@ async function bootstrap() {
       transform: true,
       forbidNonWhitelisted: true,
     }),
-  );
+  )
 
   const config = new DocumentBuilder()
     .setTitle('Employee Management API')
@@ -46,12 +52,12 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config, {
     extraModels: [Employee],
     autoTagControllers: false,
-  });
+  })
   SwaggerModule.setup('api-docs', app, document, {
     swaggerOptions: {
       persistAuthorization: true,
     },
-  });
+  })
 
   app.useGlobalInterceptors(new UtilsInterceptor())
 
