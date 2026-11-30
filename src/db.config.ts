@@ -1,10 +1,9 @@
 import { TypeOrmModuleOptions } from "@nestjs/typeorm"
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import * as dotenv from 'dotenv';
 import { DataSource, DataSourceOptions } from 'typeorm'
 
-dotenv.config();
+process.loadEnvFile()
 
 const currentDir = dirname(fileURLToPath(import.meta.url))
 
