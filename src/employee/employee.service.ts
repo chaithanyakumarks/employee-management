@@ -133,6 +133,9 @@ export class EmployeeService {
         if(updateEmployeeDto.name === undefined && 
             updateEmployeeDto.email === undefined &&
             updateEmployeeDto.department === undefined && 
+            updateEmployeeDto.employeeId === undefined &&
+            updateEmployeeDto.password === undefined &&
+            updateEmployeeDto.joiningDate === undefined &&
             updateEmployeeDto.employmentStatus === undefined) {
                 throw new NotFoundException(`Nothing to update on the Employee with ID ${id}`);
         }
@@ -149,6 +152,20 @@ export class EmployeeService {
                 }
                 if (updateEmployeeDto.department !== undefined) {
                     employee.department = updateEmployeeDto.department
+                }
+                if (updateEmployeeDto.joiningDate !== undefined) {
+                    const joiningDate = new Date(updateEmployeeDto.joiningDate)
+                    employee.joiningDate = joiningDate
+                }
+                if (updateEmployeeDto.employeeId !== undefined) {
+                    employee.employeeId = updateEmployeeDto.employeeId
+                }
+                if (updateEmployeeDto.password !== undefined) {
+                    const hashedPassword = await bcrypt.hash(
+                            updateEmployeeDto.password,
+                            12
+                    )
+                    employee.password = hashedPassword
                 }
                 if (updateEmployeeDto.employmentStatus !== undefined) {
                     employee.employmentStatus = updateEmployeeDto.employmentStatus
@@ -173,6 +190,9 @@ export class EmployeeService {
         } catch (error) {
             this.logger.log(
                 `Error occurred while updating the employee: ${error}`
+            )
+            this.logger.logErrorStack(
+                ``, error
             )
             if (error instanceof HttpException) {
                 throw error;

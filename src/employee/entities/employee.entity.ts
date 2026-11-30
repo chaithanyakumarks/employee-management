@@ -67,7 +67,7 @@ export class Employee {
   })
   role: UserRole;
 
-  @ApiProperty({ example: 'EMP001', maxLength: 20 })
+  @ApiProperty({ example: 'EMP001', maxLength: 15 })
   @Column({
     type: 'varchar',
     length: 20,
@@ -80,7 +80,7 @@ export class Employee {
     format: 'date-time',
     example: '2024-06-01T00:00:00.000Z',
   })
-  @CreateDateColumn({ type: 'timestamp' })
+  @Column({ type: 'date' })
   joiningDate: Date;
 
   @ApiProperty({

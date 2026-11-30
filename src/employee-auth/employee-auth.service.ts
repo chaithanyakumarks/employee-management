@@ -13,7 +13,7 @@ import * as bcrypt from 'bcrypt'
 @Injectable()
 export class EmployeeAuthService {
 
-        constructor(
+    constructor(
         @InjectRepository(Employee)
         private employeeRepository: Repository<Employee>,
         private readonly logger: EmployeeLoggerService,
@@ -32,7 +32,7 @@ export class EmployeeAuthService {
         }
         this.logger.log(createEmployeeDto.email);
         const duplicateEmployee = await this.employeeRepository.findOne({ where: {
-            email: createEmployeeDto.email
+            email: createEmployeeDto.email.toLowerCase()
         }})
         if (duplicateEmployee) {
             throw new UnauthorizedException('Employee with this email already exists')
@@ -50,9 +50,10 @@ export class EmployeeAuthService {
                 12,
             )
 
-            const joiningDate = new Date(createEmployeeDto.joiningDate);
+            const joiningDate = new Date(createEmployeeDto.joiningDate)
             const employeeInfo = {
                 ...createEmployeeDto,
+                email: createEmployeeDto.email.toLowerCase(),
                 joiningDate: joiningDate,
                 password: hashedPassword
             }

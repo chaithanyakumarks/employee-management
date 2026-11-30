@@ -5,20 +5,25 @@ import {
   IsEnum,
   IsNotEmpty,
   IsDateString,
+  MinLength,
+  MaxLength,
 } from 'class-validator';
 import { EmployeeStatus } from '../entities/employee-status.enum.js';
 
 export class CreateEmployeeDto {
   @ApiProperty({ example: 'Ada Lovelace', maxLength: 100 })
   @IsString()
+  @MaxLength(100)
   name: string;
 
   @ApiProperty({ example: 'ada@example.com' })
   @IsEmail()
+  @MaxLength(100)
   email: string;
 
   @ApiProperty({ example: 'Engineering' })
   @IsString()
+  @MaxLength(20)
   department: string;
 
   @ApiProperty({
@@ -31,6 +36,8 @@ export class CreateEmployeeDto {
 
   @ApiProperty({ example: 'EMP001', maxLength: 20 })
   @IsString()
+  @MaxLength(15)
+  @MinLength(5)
   employeeId: string;
 
   @ApiProperty({
@@ -44,5 +51,6 @@ export class CreateEmployeeDto {
   @ApiProperty({ example: 'password1', format: 'password' })
   @IsNotEmpty()
   @IsString()
+  @MinLength(8)
   password: string;
 }
