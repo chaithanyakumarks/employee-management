@@ -3,7 +3,11 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { DataSource, DataSourceOptions } from 'typeorm'
 
-process.loadEnvFile()
+try {
+    process.loadEnvFile()
+} catch {
+    // No .env file; fall back to the process environment.
+}
 
 const currentDir = dirname(fileURLToPath(import.meta.url))
 

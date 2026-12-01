@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException, UnauthorizedException, InternalServerErrorException, HttpException } from '@nestjs/common'
+import { Injectable, NotFoundException, UnauthorizedException, InternalServerErrorException, HttpException, BadRequestException, ConflictException } from '@nestjs/common'
 import { EmployeeLoggerService } from '../employee-logger/employee-logger.service.js'
+import { isUniqueViolation } from '../common/database/is-unique-violation.js'
 import { CreateEmployeeDto } from '../employee/dto/create.employee.dto.js'
 import { Employee } from '../employee/entities/employee.entity.js'
 import { Repository } from 'typeorm'
@@ -26,22 +27,19 @@ export class EmployeeAuthService {
     ) {
         this.logger.log('Creating new employee')
         if (!createEmployeeDto) {
-            return {
-                message: 'Request body is empty'
-            }
+            throw new BadRequestException('Request body is empty')
         }
-        this.logger.log(createEmployeeDto.email);
         const duplicateEmployee = await this.employeeRepository.findOne({ where: {
             email: createEmployeeDto.email.toLowerCase()
         }})
         if (duplicateEmployee) {
-            throw new UnauthorizedException('Employee with this email already exists')
+            throw new ConflictException('Employee with this email already exists')
         }
         const employeeIdExists = await this.employeeRepository.findOne({ where: {
             employeeId: createEmployeeDto.employeeId
         }})
         if (employeeIdExists) {
-            throw new UnauthorizedException('Employee with this ID already exists')
+            throw new ConflictException('Employee with this ID already exists')
         }
 
         try {
@@ -77,6 +75,11 @@ export class EmployeeAuthService {
             if (error instanceof HttpException) {
                 throw error;
             }
+            if (isUniqueViolation(error)) {
+                throw new ConflictException(
+                    'Employee with this email or ID already exists'
+                )
+            }
             throw new InternalServerErrorException(
                 'Failed to create the employee'
             )
@@ -86,7 +89,7 @@ export class EmployeeAuthService {
     async loginEmployee(
         loginEmployeeDto: LoginDto
     ) {
-        this.logger.log(`Logging in employee with email: ${loginEmployeeDto.email}`)
+        this.logger.log('Logging in employee')
         const { email, password } = loginEmployeeDto
         const employee = await this.employeeRepository.findOne({ where: {
             email: email
@@ -108,7 +111,7 @@ export class EmployeeAuthService {
         try {
 
             const token = await this.jwtService.sign(payload)
-            this.logger.log(`Token has generated for email: ${loginEmployeeDto.email}`)
+            this.logger.log(`Token has been generated for employee: ${employee.employeeId}`)
 
             return {
                 message: 'Login successful',
@@ -156,14 +159,11 @@ export class EmployeeAuthService {
                     email
                 }
             })
-            if (employee) {
-                return {
-                    employee
-                }
-            } else {
-                return {
-                    message: `Employee profile is not found!`
-                }
+            if (!employee) {
+                throw new NotFoundException('Employee profile is not found!')
+            }
+            return {
+                employee
             }
         } catch (error) {
             this.logger.logErrorStack(

@@ -13,6 +13,7 @@ import {
 import {
   ApiBearerAuth,
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -33,6 +34,7 @@ import { Roles } from '../common/decorators/roles.decorator.js';
 import { RolesGuard } from '../common/guards/roles.guard.js';
 import { UserRole } from '../common/enums/user-role.enum.js';
 import {
+  ConflictErrorResponseDto,
   ForbiddenErrorResponseDto,
   NotFoundErrorResponseDto,
   UnauthorizedErrorResponseDto,
@@ -61,7 +63,7 @@ export class EmployeeController {
   @ApiOperation({
     summary: 'Log in',
     description:
-      'Public. Returns a bearer token that expires in 15 minutes. Invalid credentials still respond with HTTP 200 and data.message set to "Failed to login the employee".',
+      'Public. Returns a bearer token that expires after TOKEN_EXPIRES_IN (15 minutes by default).',
   })
   @ApiOkResponse({
     description: 'Login result.',
@@ -70,6 +72,10 @@ export class EmployeeController {
   @ApiBadRequestResponse({
     description: 'Email or password failed validation.',
     type: ValidationErrorResponseDto,
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Invalid email or password.',
+    type: UnauthorizedErrorResponseDto,
   })
   loginEmployee(@Body() loginEmployeeDto: LoginDto) {
     return this.employeeAuthService.loginEmployee(loginEmployeeDto);
@@ -110,13 +116,16 @@ export class EmployeeController {
       'Any signed-in user. The employee is looked up by the email in the access token.',
   })
   @ApiOkResponse({
-    description:
-      'The signed-in employee, or a message when the profile cannot be found.',
+    description: 'The signed-in employee.',
     type: EmployeeResponseDto,
   })
   @ApiUnauthorizedResponse({
     description: 'Missing or invalid access token.',
     type: UnauthorizedErrorResponseDto,
+  })
+  @ApiNotFoundResponse({
+    description: 'The profile for the signed-in email no longer exists.',
+    type: NotFoundErrorResponseDto,
   })
   fetchProfile(@Request() req: ExpressRequest) {
     const { email } = req.user as AuthenticatedUser;
@@ -134,9 +143,12 @@ export class EmployeeController {
       'Admin only. The new employee receives the EMPLOYEE role. The password is stored as a bcrypt hash and is not returned.',
   })
   @ApiOkResponse({
-    description:
-      'The created employee, or a message when the email or employee id already exists.',
+    description: 'The created employee.',
     type: CreateEmployeeResponseDto,
+  })
+  @ApiConflictResponse({
+    description: 'The email or employee id already exists.',
+    type: ConflictErrorResponseDto,
   })
   @ApiBadRequestResponse({
     description: 'The request body failed validation.',
@@ -170,7 +182,7 @@ export class EmployeeController {
     example: 'EMP001',
   })
   @ApiOkResponse({
-    description: 'The employee, or a message when that id does not exist.',
+    description: 'The employee.',
     type: EmployeeResponseDto,
   })
   @ApiUnauthorizedResponse({
@@ -180,6 +192,10 @@ export class EmployeeController {
   @ApiForbiddenResponse({
     description: 'The signed-in user is not an admin.',
     type: ForbiddenErrorResponseDto,
+  })
+  @ApiNotFoundResponse({
+    description: 'No employee has that id.',
+    type: NotFoundErrorResponseDto,
   })
   fetchEmployeeById(@Param('id') id: string) {
     return this.employeeService.fetchEmployeeById(id);
@@ -201,12 +217,12 @@ export class EmployeeController {
     example: 'EMP001',
   })
   @ApiOkResponse({
-    description:
-      'The updated employee, or a message when that id does not exist.',
+    description: 'The updated employee.',
     type: UpdateEmployeeResponseDto,
   })
   @ApiBadRequestResponse({
-    description: 'The request body failed validation.',
+    description:
+      'The request body failed validation or did not include a field that can be updated.',
     type: ValidationErrorResponseDto,
   })
   @ApiUnauthorizedResponse({
@@ -218,8 +234,12 @@ export class EmployeeController {
     type: ForbiddenErrorResponseDto,
   })
   @ApiNotFoundResponse({
-    description: 'The body did not include a field that can be updated.',
+    description: 'No employee has that id.',
     type: NotFoundErrorResponseDto,
+  })
+  @ApiConflictResponse({
+    description: 'The new email or employee id belongs to another employee.',
+    type: ConflictErrorResponseDto,
   })
   updateEmployeeById(
     @Param('id') id: string,
@@ -243,8 +263,7 @@ export class EmployeeController {
     example: 'EMP001',
   })
   @ApiOkResponse({
-    description:
-      'A confirmation message, or a message when that id does not exist.',
+    description: 'A confirmation message.',
     type: MessageResponseDto,
   })
   @ApiUnauthorizedResponse({
@@ -254,6 +273,10 @@ export class EmployeeController {
   @ApiForbiddenResponse({
     description: 'The signed-in user is not an admin.',
     type: ForbiddenErrorResponseDto,
+  })
+  @ApiNotFoundResponse({
+    description: 'No employee has that id.',
+    type: NotFoundErrorResponseDto,
   })
   removeEmployee(@Param('id') id: string) {
     return this.employeeService.removeEmployee(id);

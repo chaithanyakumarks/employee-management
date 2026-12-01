@@ -8,8 +8,6 @@ import { Employee } from './employee/entities/employee.entity.js'
 import { ClassSerializerInterceptor } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 
-process.loadEnvFile()
-
 async function bootstrap() {
   const app = await NestFactory.create(AppModule)
 

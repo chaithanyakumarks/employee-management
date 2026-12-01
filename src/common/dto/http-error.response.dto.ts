@@ -40,10 +40,23 @@ export class NotFoundErrorResponseDto {
   statusCode: number;
 
   @ApiProperty({
-    example: 'Nothing to update on the Employee with ID EMP001',
+    example: 'Employee with id EMP001 is not found!',
   })
   message: string;
 
   @ApiProperty({ example: 'Not Found' })
+  error: string;
+}
+
+export class ConflictErrorResponseDto {
+  @ApiProperty({ example: 409 })
+  statusCode: number;
+
+  @ApiProperty({
+    example: 'Employee with this email already exists',
+  })
+  message: string;
+
+  @ApiProperty({ example: 'Conflict' })
   error: string;
 }

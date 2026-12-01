@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException, UnauthorizedException, InternalServerErrorException, HttpException } from '@nestjs/common';
+import { Injectable, NotFoundException, UnauthorizedException, InternalServerErrorException, HttpException, BadRequestException, ConflictException } from '@nestjs/common';
 import { EmployeeLoggerService } from '../employee-logger/employee-logger.service.js';
+import { isUniqueViolation } from '../common/database/is-unique-violation.js';
 import { CreateEmployeeDto } from './dto/create.employee.dto.js';
 import { UpdateEmployeeDto } from './dto/update.employee.dto.js';
 import { Employee } from './entities/employee.entity.js';
@@ -108,14 +109,11 @@ export class EmployeeService {
                     employeeId: id
                 }
             })
-            if (employee) {
-                return {
-                    employee
-                }
-            } else {
-                return {
-                    message: `Employee with id ${id} is not found!`
-                }
+            if (!employee) {
+                throw new NotFoundException(`Employee with id ${id} is not found!`)
+            }
+            return {
+                employee
             }
         } catch (error) {
             this.logger.log(
@@ -136,9 +134,7 @@ export class EmployeeService {
     ) {
         this.logger.log(`Updating employee with ID: ${id}`)
         if (updateEmployeeDto === undefined) {
-            return {
-                message: 'Request body is empty'
-            }
+            throw new BadRequestException('Request body is empty')
         }
         if(updateEmployeeDto.name === undefined && 
             updateEmployeeDto.email === undefined &&
@@ -147,7 +143,7 @@ export class EmployeeService {
             updateEmployeeDto.password === undefined &&
             updateEmployeeDto.joiningDate === undefined &&
             updateEmployeeDto.employmentStatus === undefined) {
-                throw new NotFoundException(`Nothing to update on the Employee with ID ${id}`);
+                throw new BadRequestException(`Nothing to update on the Employee with ID ${id}`);
         }
         try {
             const employee = await this.employeeRepository.findOneBy({
@@ -193,10 +189,8 @@ export class EmployeeService {
                     message: "Employee has been updated successfully"
                 }
             } else {
-                return {
-                    message: `Employee with id ${id} is not found!`
-                }
-            }   
+                throw new NotFoundException(`Employee with id ${id} is not found!`)
+            }
         } catch (error) {
             this.logger.log(
                 `Error occurred while updating the employee: ${error}`
@@ -206,6 +200,11 @@ export class EmployeeService {
             )
             if (error instanceof HttpException) {
                 throw error;
+            }
+            if (isUniqueViolation(error)) {
+                throw new ConflictException(
+                    'Employee with this email or ID already exists'
+                )
             }
             throw new InternalServerErrorException(
                 `Failed to update the employee for id ${id}`
@@ -217,14 +216,11 @@ export class EmployeeService {
         this.logger.log(`Removing employee with ID: ${id}`)
         try {
             const employee = await this.employeeRepository.delete({ employeeId: id })
-            if (employee.affected !== 0) {
-                return {
-                    message: `Removed the employee with id ${id}.`
-                }
-            } else {
-                return {
-                    message: `Employee with id ${id} is not found!`
-                }
+            if (employee.affected === 0) {
+                throw new NotFoundException(`Employee with id ${id} is not found!`)
+            }
+            return {
+                message: `Removed the employee with id ${id}.`
             }
         } catch (error) {
             this.logger.log(

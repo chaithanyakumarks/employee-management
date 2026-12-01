@@ -1,11 +1,13 @@
 import {
+    BadRequestException,
+    ConflictException,
     InternalServerErrorException,
     NotFoundException,
     UnauthorizedException,
 } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { JwtService } from '@nestjs/jwt'
-import { Repository, ILike } from 'typeorm'
+import { Repository, ILike, QueryFailedError } from 'typeorm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { EmployeeLoggerService } from '../../src/employee-logger/employee-logger.service.js'
 import { UserRole } from '../../src/common/enums/user-role.enum.js'
@@ -41,6 +43,9 @@ const listQuery = {
     sortOrder: 'ASC' as const,
 }
 
+const uniqueViolation = () =>
+    new QueryFailedError('INSERT', [], Object.assign(new Error('duplicate key'), { code: '23505' }))
+
 describe('EmployeeService', () => {
     const employeeRepository = {
         findAndCount: vi.fn(),
@@ -50,7 +55,7 @@ describe('EmployeeService', () => {
         create: vi.fn((value: unknown) => value),
         delete: vi.fn(),
     }
-    const logger = { log: vi.fn() }
+    const logger = { log: vi.fn(), logErrorStack: vi.fn() }
     const jwtService = { sign: vi.fn() }
     const configService = { getOrThrow: vi.fn(() => '15m') }
     
@@ -153,12 +158,12 @@ describe('EmployeeService', () => {
             })
         })
 
-        it('returns a not-found message for an unknown id', async () => {
+        it('throws not found for an unknown id', async () => {
             employeeRepository.findOne.mockResolvedValue(null)
 
-            await expect(service.fetchEmployeeById('MISSING')).resolves.toEqual({
-                message: 'Employee with id MISSING is not found!',
-            })
+            await expect(service.fetchEmployeeById('MISSING')).rejects.toBeInstanceOf(
+                NotFoundException,
+            )
         })
     })
 
@@ -204,9 +209,10 @@ describe('EmployeeService', () => {
         it('rejects a duplicate email before checking the employee id', async () => {
             employeeRepository.findOne.mockResolvedValueOnce(employee)
 
-            await expect(authService.createEmployee(createDto)).rejects.toThrow(
-                'Employee with this email already exists',
-            )
+            const result = authService.createEmployee(createDto)
+
+            await expect(result).rejects.toBeInstanceOf(ConflictException)
+            await expect(result).rejects.toThrow('Employee with this email already exists')
             expect(employeeRepository.save).not.toHaveBeenCalled()
         })
 
@@ -215,8 +221,19 @@ describe('EmployeeService', () => {
                 .mockResolvedValueOnce(null)
                 .mockResolvedValueOnce(employee)
 
-            await expect(authService.createEmployee(createDto)).rejects.toThrow(
-                'Employee with this ID already exists',
+            const result = authService.createEmployee(createDto)
+
+            await expect(result).rejects.toBeInstanceOf(ConflictException)
+            await expect(result).rejects.toThrow('Employee with this ID already exists')
+        })
+
+        it('maps a unique constraint violation on save to a conflict', async () => {
+            employeeRepository.findOne.mockResolvedValue(null)
+            vi.mocked(bcrypt.hash).mockResolvedValue('hashed-password' as never)
+            employeeRepository.save.mockRejectedValue(uniqueViolation())
+
+            await expect(authService.createEmployee(createDto)).rejects.toBeInstanceOf(
+                ConflictException,
             )
         })
     })
@@ -249,17 +266,24 @@ describe('EmployeeService', () => {
         it('throws when the body has no updatable fields', async () => {
             await expect(
                 service.updateEmployeeById('EMP001', {}),
-            ).rejects.toBeInstanceOf(NotFoundException)
+            ).rejects.toBeInstanceOf(BadRequestException)
         })
 
-        it('returns a not-found message for an unknown id', async () => {
+        it('throws not found for an unknown id', async () => {
             employeeRepository.findOneBy.mockResolvedValue(null)
 
             await expect(
                 service.updateEmployeeById('MISSING', { name: 'Grace' }),
-            ).resolves.toEqual({
-                message: 'Employee with id MISSING is not found!',
-            })
+            ).rejects.toBeInstanceOf(NotFoundException)
+        })
+
+        it('maps a unique constraint violation on save to a conflict', async () => {
+            employeeRepository.findOneBy.mockResolvedValue({ ...employee })
+            employeeRepository.save.mockRejectedValue(uniqueViolation())
+
+            await expect(
+                service.updateEmployeeById('EMP001', { email: 'taken@example.com' }),
+            ).rejects.toBeInstanceOf(ConflictException)
         })
     })
 
@@ -272,12 +296,12 @@ describe('EmployeeService', () => {
             })
         })
 
-        it('returns a not-found message when nothing was deleted', async () => {
+        it('throws not found when nothing was deleted', async () => {
             employeeRepository.delete.mockResolvedValue({ affected: 0 })
 
-            await expect(service.removeEmployee('MISSING')).resolves.toEqual({
-                message: 'Employee with id MISSING is not found!',
-            })
+            await expect(service.removeEmployee('MISSING')).rejects.toBeInstanceOf(
+                NotFoundException,
+            )
         })
     })
 
@@ -309,6 +333,9 @@ describe('EmployeeService', () => {
                     email: 'test@example.com',
                 },
             })
+            const logged = logger.log.mock.calls.flat().join(' ')
+            expect(logged).not.toContain(credentials.email)
+            expect(logged).not.toContain(employee.email)
         })
 
         it('rejects an unknown email', async () => {
@@ -352,12 +379,12 @@ describe('EmployeeService', () => {
             )
         })
 
-        it('returns a not-found message when the profile is missing', async () => {
+        it('throws not found when the profile is missing', async () => {
             employeeRepository.findOne.mockResolvedValue(null)
 
-            await expect(authService.fetchProfile('missing@example.com')).resolves.toEqual({
-                message: 'Employee profile is not found!',
-            })
+            await expect(authService.fetchProfile('missing@example.com')).rejects.toBeInstanceOf(
+                NotFoundException,
+            )
         })
     })
 })
