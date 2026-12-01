@@ -227,6 +227,21 @@ describe('EmployeeService', () => {
             await expect(result).rejects.toThrow('Employee with this ID already exists')
         })
 
+        it('normalizes the email before checking for duplicates and saving', async () => {
+            employeeRepository.findOne.mockResolvedValue(null)
+            vi.mocked(bcrypt.hash).mockResolvedValue('hashed-password' as never)
+            employeeRepository.save.mockImplementation(async (value) => value)
+
+            await authService.createEmployee({ ...createDto, email: '  Ada@Example.COM ' })
+
+            expect(employeeRepository.findOne).toHaveBeenNthCalledWith(1, {
+                where: { email: 'ada@example.com' },
+            })
+            expect(employeeRepository.create).toHaveBeenCalledWith(
+                expect.objectContaining({ email: 'ada@example.com' }),
+            )
+        })
+
         it('maps a unique constraint violation on save to a conflict', async () => {
             employeeRepository.findOne.mockResolvedValue(null)
             vi.mocked(bcrypt.hash).mockResolvedValue('hashed-password' as never)
@@ -261,6 +276,16 @@ describe('EmployeeService', () => {
                 },
                 message: 'Employee has been updated successfully',
             })
+        })
+
+        it('stores an updated email in lowercase', async () => {
+            const stored = { ...employee }
+            employeeRepository.findOneBy.mockResolvedValue(stored)
+            employeeRepository.save.mockImplementation(async (value) => value)
+
+            await service.updateEmployeeById('EMP001', { email: 'New@Example.com' })
+
+            expect(stored.email).toBe('new@example.com')
         })
 
         it('throws when the body has no updatable fields', async () => {
@@ -336,6 +361,18 @@ describe('EmployeeService', () => {
             const logged = logger.log.mock.calls.flat().join(' ')
             expect(logged).not.toContain(credentials.email)
             expect(logged).not.toContain(employee.email)
+        })
+
+        it('looks up the email in lowercase', async () => {
+            employeeRepository.findOne.mockResolvedValue(employee)
+            vi.mocked(bcrypt.compare).mockResolvedValue(true as never)
+            jwtService.sign.mockReturnValue('signed-token')
+
+            await authService.loginEmployee({ ...credentials, email: 'Test@Example.com' })
+
+            expect(employeeRepository.findOne).toHaveBeenCalledWith({
+                where: { email: 'test@example.com' },
+            })
         })
 
         it('rejects an unknown email', async () => {

@@ -209,7 +209,7 @@ export class EmployeeController {
   @ApiOperation({
     summary: 'Update an employee',
     description:
-      'Admin only. Applies name, email, department, and employment status. employeeId, joiningDate, and password are ignored.',
+      'Admin only. Applies any of name, email, department, employment status, employeeId, joiningDate, and password that are sent. A new password is stored as a bcrypt hash. Email is stored in lowercase.',
   })
   @ApiParam({
     name: 'id',

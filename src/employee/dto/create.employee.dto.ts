@@ -9,6 +9,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { EmployeeStatus } from '../entities/employee-status.enum.js';
+import { NormalizeEmail } from '../../common/transforms/normalize-email.js';
 
 export class CreateEmployeeDto {
   @ApiProperty({ example: 'Ada Lovelace', maxLength: 100 })
@@ -17,6 +18,7 @@ export class CreateEmployeeDto {
   name: string;
 
   @ApiProperty({ example: 'ada@example.com' })
+  @NormalizeEmail()
   @IsEmail()
   @MaxLength(100)
   email: string;

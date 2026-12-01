@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, UnauthorizedException, InternalServerErrorException, HttpException, BadRequestException, ConflictException } from '@nestjs/common'
 import { EmployeeLoggerService } from '../employee-logger/employee-logger.service.js'
 import { isUniqueViolation } from '../common/database/is-unique-violation.js'
+import { normalizeEmail } from '../common/transforms/normalize-email.js'
 import { CreateEmployeeDto } from '../employee/dto/create.employee.dto.js'
 import { Employee } from '../employee/entities/employee.entity.js'
 import { Repository } from 'typeorm'
@@ -29,8 +30,9 @@ export class EmployeeAuthService {
         if (!createEmployeeDto) {
             throw new BadRequestException('Request body is empty')
         }
+        const email = normalizeEmail(createEmployeeDto.email)
         const duplicateEmployee = await this.employeeRepository.findOne({ where: {
-            email: createEmployeeDto.email.toLowerCase()
+            email
         }})
         if (duplicateEmployee) {
             throw new ConflictException('Employee with this email already exists')
@@ -51,7 +53,7 @@ export class EmployeeAuthService {
             const joiningDate = new Date(createEmployeeDto.joiningDate)
             const employeeInfo = {
                 ...createEmployeeDto,
-                email: createEmployeeDto.email.toLowerCase(),
+                email,
                 joiningDate: joiningDate,
                 password: hashedPassword
             }
@@ -90,9 +92,9 @@ export class EmployeeAuthService {
         loginEmployeeDto: LoginDto
     ) {
         this.logger.log('Logging in employee')
-        const { email, password } = loginEmployeeDto
+        const { password } = loginEmployeeDto
         const employee = await this.employeeRepository.findOne({ where: {
-            email: email
+            email: normalizeEmail(loginEmployeeDto.email)
         }})
         if (!employee) {
             throw new UnauthorizedException('Invalid email or password')

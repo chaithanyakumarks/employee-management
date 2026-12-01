@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, UnauthorizedException, InternalServerErrorException, HttpException, BadRequestException, ConflictException } from '@nestjs/common';
 import { EmployeeLoggerService } from '../employee-logger/employee-logger.service.js';
 import { isUniqueViolation } from '../common/database/is-unique-violation.js';
+import { normalizeEmail } from '../common/transforms/normalize-email.js';
 import { CreateEmployeeDto } from './dto/create.employee.dto.js';
 import { UpdateEmployeeDto } from './dto/update.employee.dto.js';
 import { Employee } from './entities/employee.entity.js';
@@ -154,7 +155,7 @@ export class EmployeeService {
                     employee.name = updateEmployeeDto.name
                 }
                 if (updateEmployeeDto.email !== undefined) {
-                    employee.email = updateEmployeeDto.email
+                    employee.email = normalizeEmail(updateEmployeeDto.email)
                 }
                 if (updateEmployeeDto.department !== undefined) {
                     employee.department = updateEmployeeDto.department
