@@ -2,7 +2,7 @@ import { ExecutionContext, ForbiddenException } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { UserRole } from '../../../src/common/enums/user-role.enum.js'
-import { RolesGuard } from '../../../src/common/guards/roles.guard.js'
+import { RolesGuard } from '../../../src/auth/guards/roles.guard.js'
 
 describe('RolesGuard', () => {
     const getAllAndOverride = vi.fn()

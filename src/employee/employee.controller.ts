@@ -8,7 +8,6 @@ import {
   Param,
   UseGuards,
   Query,
-  Request,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -26,12 +25,9 @@ import { EmployeeService } from './employee.service.js';
 import { CreateEmployeeDto } from './dto/create.employee.dto.js';
 import { UpdateEmployeeDto } from './dto/update.employee.dto.js';
 import { EmployeeQueryDto } from './dto/employee.query.dto.js';
-import { LoginDto } from './dto/login.dto.js';
-import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
-import { AuthenticatedUser } from './interface/authenticated-user.interface.js';
-import type { Request as ExpressRequest } from 'express';
-import { Roles } from '../common/decorators/roles.decorator.js';
-import { RolesGuard } from '../common/guards/roles.guard.js';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { UserRole } from '../common/enums/user-role.enum.js';
 import {
   ConflictErrorResponseDto,
@@ -44,42 +40,16 @@ import {
   CreateEmployeeResponseDto,
   EmployeeListResponseDto,
   EmployeeResponseDto,
-  LoginResponseDto,
   MessageResponseDto,
   UpdateEmployeeResponseDto,
 } from './dto/employee.response.dto.js';
-import { EmployeeAuthService } from '../employee-auth/employee-auth.service.js';
 
 
 @Controller('employee')
 export class EmployeeController {
   constructor(
     private readonly employeeService: EmployeeService,
-    private readonly employeeAuthService: EmployeeAuthService
   ) {}
-
-  @Post('login')
-  @ApiTags('Authentication')
-  @ApiOperation({
-    summary: 'Log in',
-    description:
-      'Public. Returns a bearer token that expires after TOKEN_EXPIRES_IN (15 minutes by default).',
-  })
-  @ApiOkResponse({
-    description: 'Login result.',
-    type: LoginResponseDto,
-  })
-  @ApiBadRequestResponse({
-    description: 'Email or password failed validation.',
-    type: ValidationErrorResponseDto,
-  })
-  @ApiUnauthorizedResponse({
-    description: 'Invalid email or password.',
-    type: UnauthorizedErrorResponseDto,
-  })
-  loginEmployee(@Body() loginEmployeeDto: LoginDto) {
-    return this.employeeAuthService.loginEmployee(loginEmployeeDto);
-  }
 
   @Get()
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -104,32 +74,6 @@ export class EmployeeController {
   })
   getEmployeeList(@Query() query: EmployeeQueryDto) {
     return this.employeeService.getEmployeeList(query);
-  }
-
-  @Get('profile')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @ApiTags('Employees')
-  @ApiBearerAuth('JWT-auth')
-  @ApiOperation({
-    summary: 'Get the signed-in profile',
-    description:
-      'Any signed-in user. The employee is looked up by the email in the access token.',
-  })
-  @ApiOkResponse({
-    description: 'The signed-in employee.',
-    type: EmployeeResponseDto,
-  })
-  @ApiUnauthorizedResponse({
-    description: 'Missing or invalid access token.',
-    type: UnauthorizedErrorResponseDto,
-  })
-  @ApiNotFoundResponse({
-    description: 'The profile for the signed-in email no longer exists.',
-    type: NotFoundErrorResponseDto,
-  })
-  fetchProfile(@Request() req: ExpressRequest) {
-    const { email } = req.user as AuthenticatedUser;
-    return this.employeeAuthService.fetchProfile(email);
   }
 
   @Post('create')
@@ -163,7 +107,7 @@ export class EmployeeController {
     type: ForbiddenErrorResponseDto,
   })
   createEmployee(@Body() createEmployeeDto: CreateEmployeeDto) {
-    return this.employeeAuthService.createEmployee(createEmployeeDto);
+    return this.employeeService.createEmployee(createEmployeeDto);
   }
 
   @Get(':id')

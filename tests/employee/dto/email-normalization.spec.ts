@@ -3,7 +3,7 @@ import { plainToInstance } from 'class-transformer'
 import { validate } from 'class-validator'
 import { describe, expect, it } from 'vitest'
 import { CreateEmployeeDto } from '../../../src/employee/dto/create.employee.dto.js'
-import { LoginDto } from '../../../src/employee/dto/login.dto.js'
+import { LoginDto } from '../../../src/auth/dto/login.dto.js'
 import { UpdateEmployeeDto } from '../../../src/employee/dto/update.employee.dto.js'
 
 describe('email normalization in DTOs', () => {

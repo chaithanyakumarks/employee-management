@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config'
 import { EmployeeModule } from './employee/employee.module.js'
 import { dataSourceOptions } from './db.config.js'
 import { TypeOrmModule } from '@nestjs/typeorm'
+import { AuthModule } from './auth/auth.module.js'
 
 @Module({
   imports: [
@@ -11,6 +12,8 @@ import { TypeOrmModule } from '@nestjs/typeorm'
       envFilePath: '.env',
     }),
     TypeOrmModule.forRoot(dataSourceOptions),
+    // Must stay before EmployeeModule; see AuthController.
+    AuthModule,
     EmployeeModule
   ],
   controllers: [],

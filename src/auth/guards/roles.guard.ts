@@ -7,7 +7,7 @@ import {
 
 import { Reflector } from '@nestjs/core'
 import { ROLES_KEY } from '../decorators/roles.decorator.js'
-import { UserRole } from '../enums/user-role.enum.js'
+import { UserRole } from '../../common/enums/user-role.enum.js'
 
 @Injectable()
 export class RolesGuard implements CanActivate {
