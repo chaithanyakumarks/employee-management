@@ -4,7 +4,6 @@ import { AppModule } from './app.module.js'
 import { ValidationPipe } from '@nestjs/common/pipes/validation.pipe.js'
 import { UtilsInterceptor } from './common/interceptors/utils.interceptor.js'
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger'
-import { Employee } from './employee/entities/employee.entity.js'
 import { ClassSerializerInterceptor } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 
@@ -48,7 +47,6 @@ async function bootstrap() {
     .build();
 
   const document = SwaggerModule.createDocument(app, config, {
-    extraModels: [Employee],
     autoTagControllers: false,
   })
   SwaggerModule.setup('api-docs', app, document, {

@@ -17,6 +17,7 @@ export class Employee {
     description: 'Numeric primary key. API responses use employeeId instead.',
   })
   @PrimaryGeneratedColumn()
+  @Exclude()
   id: number;
 
   @ApiProperty({ example: 'Ada Lovelace', maxLength: 100 })
@@ -60,6 +61,7 @@ export class Employee {
     description:
       'Assigned by the system. Create requests do not set this field.',
   })
+  @Exclude()
   @Column({
     type: 'enum',
     enum: UserRole,
@@ -91,7 +93,8 @@ export class Employee {
     description: 'Stored as a bcrypt hash and omitted from API responses.',
   })
   @Column({
-    type: 'varchar'
+    type: 'varchar',
+    select: false
   })
   @MinLength(8)
   @Exclude({ toPlainOnly: true })

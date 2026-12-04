@@ -1,6 +1,6 @@
-import { Injectable, NotFoundException, InternalServerErrorException, HttpException, BadRequestException, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { EmployeeLoggerService } from '../employee-logger/employee-logger.service.js';
-import { isUniqueViolation } from '../common/database/is-unique-violation.js';
+import { withServiceError } from '../common/errors/with-service-error.js';
 import { normalizeEmail } from '../common/transforms/normalize-email.js';
 import { CreateEmployeeDto } from './dto/create.employee.dto.js';
 import { UpdateEmployeeDto } from './dto/update.employee.dto.js';
@@ -41,7 +41,7 @@ export class EmployeeService {
             throw new ConflictException('Employee with this ID already exists')
         }
 
-        try {
+        return withServiceError(async () => {
             const hashedPassword = await bcrypt.hash(
                 createEmployeeDto.password,
                 12,
@@ -67,29 +67,19 @@ export class EmployeeService {
                     joiningDate: employee.joiningDate
                 }
             }
-        } catch(error) {
-            this.logger.logErrorStack(
-                `Error occurred while creating the employee`, error
-            )
-            if (error instanceof HttpException) {
-                throw error;
-            }
-            if (isUniqueViolation(error)) {
-                throw new ConflictException(
-                    'Employee with this email or ID already exists'
-                )
-            }
-            throw new InternalServerErrorException(
-                'Failed to create the employee'
-            )
-        }
+        }, {
+            logger: this.logger,
+            logMessage: 'Error occurred while creating the employee',
+            fallbackMessage: 'Failed to create the employee',
+            uniqueViolationMessage: 'Employee with this email or ID already exists',
+        })
     }
 
     async getEmployeeList(
         query: EmployeeQueryDto
     ) {
         this.logger.log('Fetching employee list')
-        try {
+        return withServiceError(async () => {
             const {
                 search,
                 department,
@@ -122,16 +112,6 @@ export class EmployeeService {
                 skip,
                 take: pageSize,
                 where,
-                select: {
-                    id: true,
-                    employeeId: true,
-                    name: true,
-                    email: true,
-                    department: true,
-                    employmentStatus: true,
-                    role: true,
-                    joiningDate: true,
-                },
                 order: {
                     [sortBy]: sortOrder
                 },
@@ -151,22 +131,16 @@ export class EmployeeService {
                     hasPreviousPage: currentPage > 1
                 }
             }
-        } catch (error) {
-            this.logger.log(
-                `Error occurred while fetching the employees: ${error}`
-            )
-            if (error instanceof HttpException) {
-                throw error;
-            }
-            throw new InternalServerErrorException(
-                'Failed to fetch employee'
-            )
-        }
+        }, {
+            logger: this.logger,
+            logMessage: 'Error occurred while fetching the employees',
+            fallbackMessage: 'Failed to fetch employee',
+        })
     }
 
     async fetchEmployeeById(id: string) {
         this.logger.log(`Fetching employee with ID: ${id}`)
-        try {
+        return withServiceError(async () => {
             const employee = await this.employeeRepository.findOne({
                 where: {
                     employeeId: id
@@ -178,17 +152,11 @@ export class EmployeeService {
             return {
                 employee
             }
-        } catch (error) {
-            this.logger.log(
-                `Error occurred while fetching the employee: ${error}`
-            )
-            if (error instanceof HttpException) {
-                throw error;
-            }
-            throw new InternalServerErrorException(
-                'Failed to fetch employee'
-            )
-        }
+        }, {
+            logger: this.logger,
+            logMessage: 'Error occurred while fetching the employee',
+            fallbackMessage: 'Failed to fetch employee',
+        })
     }
 
     async updateEmployeeById(
@@ -208,7 +176,7 @@ export class EmployeeService {
             updateEmployeeDto.employmentStatus === undefined) {
                 throw new BadRequestException(`Nothing to update on the Employee with ID ${id}`);
         }
-        try {
+        return withServiceError(async () => {
             const employee = await this.employeeRepository.findOneBy({
                 employeeId: id
             })
@@ -254,30 +222,17 @@ export class EmployeeService {
             } else {
                 throw new NotFoundException(`Employee with id ${id} is not found!`)
             }
-        } catch (error) {
-            this.logger.log(
-                `Error occurred while updating the employee: ${error}`
-            )
-            this.logger.logErrorStack(
-                ``, error
-            )
-            if (error instanceof HttpException) {
-                throw error;
-            }
-            if (isUniqueViolation(error)) {
-                throw new ConflictException(
-                    'Employee with this email or ID already exists'
-                )
-            }
-            throw new InternalServerErrorException(
-                `Failed to update the employee for id ${id}`
-            )
-        }
+        }, {
+            logger: this.logger,
+            logMessage: 'Error occurred while updating the employee',
+            fallbackMessage: `Failed to update the employee for id ${id}`,
+            uniqueViolationMessage: 'Employee with this email or ID already exists',
+        })
     }
 
     async removeEmployee(id: string) {
         this.logger.log(`Removing employee with ID: ${id}`)
-        try {
+        return withServiceError(async () => {
             const employee = await this.employeeRepository.delete({ employeeId: id })
             if (employee.affected === 0) {
                 throw new NotFoundException(`Employee with id ${id} is not found!`)
@@ -285,16 +240,10 @@ export class EmployeeService {
             return {
                 message: `Removed the employee with id ${id}.`
             }
-        } catch (error) {
-            this.logger.log(
-                `Error occurred while removing the employee: ${error}`
-            )
-            if (error instanceof HttpException) {
-                throw error;
-            }
-            throw new InternalServerErrorException(
-                'Failed to remove the employee from the list'
-            )
-        }
+        }, {
+            logger: this.logger,
+            logMessage: 'Error occurred while removing the employee',
+            fallbackMessage: 'Failed to remove the employee from the list',
+        })
     }
 }

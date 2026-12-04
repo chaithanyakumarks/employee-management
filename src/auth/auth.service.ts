@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException, UnauthorizedException, InternalServerErrorException, HttpException } from '@nestjs/common'
+import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common'
+import { withServiceError } from '../common/errors/with-service-error.js'
 import { EmployeeLoggerService } from '../employee-logger/employee-logger.service.js'
 import { normalizeEmail } from '../common/transforms/normalize-email.js'
 import { Employee } from '../employee/entities/employee.entity.js'
@@ -43,8 +44,7 @@ export class AuthService {
             id: employee.id,
             role: employee.role
         }
-        try {
-
+        return withServiceError(async () => {
             const token = await this.jwtService.sign(payload)
             this.logger.log(`Token has been generated for employee: ${employee.employeeId}`)
 
@@ -58,17 +58,11 @@ export class AuthService {
                     email: employee.email,
                 }
             }
-        } catch (error) {
-            this.logger.logErrorStack(
-                `Error occurred while logging in the employee`, error
-            )
-            if (error instanceof HttpException) {
-                throw error;
-            }
-            throw new InternalServerErrorException(
-                'Failed to login the employee'
-            )
-        }
+        }, {
+            logger: this.logger,
+            logMessage: 'Error occurred while logging in the employee',
+            fallbackMessage: 'Failed to login the employee',
+        })
     }
 
 
@@ -80,7 +74,7 @@ export class AuthService {
             throw new UnauthorizedException('User email not found');
         }
 
-        try {
+        return withServiceError(async () => {
             const employee = await this.employeeRepository.findOne({
                 select: {
                     employeeId: true,
@@ -100,16 +94,10 @@ export class AuthService {
             return {
                 employee
             }
-        } catch (error) {
-            this.logger.logErrorStack(
-                `Error occurred while fetching the employee profile`, error
-            )
-            if (error instanceof HttpException) {
-                throw error;
-            }
-            throw new InternalServerErrorException(
-                `Failed to fetch the employee profile`
-            )
-        }
+        }, {
+            logger: this.logger,
+            logMessage: 'Error occurred while fetching the employee profile',
+            fallbackMessage: 'Failed to fetch the employee profile',
+        })
     }
 }
