@@ -7,9 +7,10 @@ import { AuthModule } from './auth/auth.module.js'
 
 @Module({
   imports: [
+    // db.config.ts loads .env once, including for the TypeORM CLI.
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: '.env',
+      ignoreEnvFile: true,
     }),
     TypeOrmModule.forRoot(dataSourceOptions),
     AuthModule,
