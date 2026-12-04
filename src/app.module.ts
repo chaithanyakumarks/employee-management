@@ -12,7 +12,6 @@ import { AuthModule } from './auth/auth.module.js'
       envFilePath: '.env',
     }),
     TypeOrmModule.forRoot(dataSourceOptions),
-    // Must stay before EmployeeModule; see AuthController.
     AuthModule,
     EmployeeModule
   ],

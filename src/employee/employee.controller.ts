@@ -8,6 +8,7 @@ import {
   Param,
   UseGuards,
   Query,
+  Request,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -21,6 +22,9 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import type { Request as ExpressRequest } from 'express';
+import { AuthService } from '../auth/auth.service.js';
+import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface.js';
 import { EmployeeService } from './employee.service.js';
 import { CreateEmployeeDto } from './dto/create.employee.dto.js';
 import { UpdateEmployeeDto } from './dto/update.employee.dto.js';
@@ -49,6 +53,7 @@ import {
 export class EmployeeController {
   constructor(
     private readonly employeeService: EmployeeService,
+    private readonly authService: AuthService,
   ) {}
 
   @Get()
@@ -108,6 +113,32 @@ export class EmployeeController {
   })
   createEmployee(@Body() createEmployeeDto: CreateEmployeeDto) {
     return this.employeeService.createEmployee(createEmployeeDto);
+  }
+
+  @Get('profile')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiTags('Employees')
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({
+    summary: 'Get the signed-in profile',
+    description:
+      'Any signed-in user. The employee is looked up by the email in the access token.',
+  })
+  @ApiOkResponse({
+    description: 'The signed-in employee.',
+    type: EmployeeResponseDto,
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Missing or invalid access token.',
+    type: UnauthorizedErrorResponseDto,
+  })
+  @ApiNotFoundResponse({
+    description: 'The profile for the signed-in email no longer exists.',
+    type: NotFoundErrorResponseDto,
+  })
+  fetchProfile(@Request() req: ExpressRequest) {
+    const { email } = req.user as AuthenticatedUser;
+    return this.authService.fetchProfile(email);
   }
 
   @Get(':id')

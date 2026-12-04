@@ -39,6 +39,6 @@ import { JwtStrategy } from './strategies/jwt.strategy.js';
         JwtAuthGuard,
         RolesGuard,
     ],
-    exports: [JwtAuthGuard, RolesGuard],
+    exports: [AuthService, JwtAuthGuard, RolesGuard],
 })
 export class AuthModule {}
