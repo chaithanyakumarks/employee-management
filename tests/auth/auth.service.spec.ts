@@ -9,6 +9,10 @@ import { UserRole } from '../../src/common/enums/user-role.enum.js'
 import { EmployeeLoggerService } from '../../src/common/logger/employee-logger.service.js'
 import { EmployeeStatus } from '../../src/employee/entities/employee-status.enum.js'
 import { Employee } from '../../src/employee/entities/employee.entity.js'
+import {
+    employeeWithPasswordSelect,
+    toPublicEmployee,
+} from '../../src/employee/public-employee.js'
 
 vi.mock('bcrypt', () => ({
     hash: vi.fn(),
@@ -87,6 +91,7 @@ describe('AuthService', () => {
             await authService.loginEmployee({ ...credentials, email: 'Test@Example.com' })
 
             expect(employeeRepository.findOne).toHaveBeenCalledWith({
+                select: employeeWithPasswordSelect,
                 where: { email: 'test@example.com' },
             })
         })
@@ -116,14 +121,11 @@ describe('AuthService', () => {
             employeeRepository.findOne.mockResolvedValue(employee)
 
             await expect(authService.fetchProfile('ada@example.com')).resolves.toEqual({
-                employee,
+                employee: toPublicEmployee(employee),
             })
-            expect(employeeRepository.findOne).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    where: { email: 'ada@example.com' },
-                    select: expect.not.objectContaining({ password: true }),
-                }),
-            )
+            expect(employeeRepository.findOne).toHaveBeenCalledWith({
+                where: { email: 'ada@example.com' },
+            })
         })
 
         it('fails when the request has no email', async () => {

@@ -21,6 +21,7 @@ DB_TYPE=postgres
 DB_URL=postgres://user:password@localhost:5432/employee_directory
 DB_SYNCHRONIZE=false
 JWT_SECRET=replace-with-a-long-random-secret
+BCRYPT_SALT_ROUNDS=12
 
 ADMIN_NAME=System Administrator
 ADMIN_EMAIL=admin@example.com
@@ -36,6 +37,7 @@ ADMIN_DEPARTMENT=IT
 | `DB_URL` | PostgreSQL connection string. |
 | `DB_SYNCHRONIZE` | When `true`, TypeORM updates the schema from the entities on startup. Leave this `false` and use migrations. |
 | `JWT_SECRET` | Secret used to sign and verify access tokens. Required. |
+| `BCRYPT_SALT_ROUNDS` | bcrypt cost used when creating, updating, or seeding a password. Defaults to `12`. |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_EMPLOYEE_ID`, `ADMIN_DEPARTMENT` | Initial admin created by `npm run seed:admin`. The password must be at least 8 characters. |
 
 Apply the schema. `DB_SYNCHRONIZE` must be `false`. The initial migration creates the `employee` table, enum types, unique email and employee id, and a default on `joiningDate`. If those objects already exist, it adds only what is missing.

@@ -3,6 +3,11 @@ import { withServiceError } from '../common/errors/with-service-error.js'
 import { EmployeeLoggerService } from '../common/logger/employee-logger.service.js'
 import { normalizeEmail } from '../common/transforms/normalize-email.js'
 import { Employee } from '../employee/entities/employee.entity.js'
+import {
+    employeeWithPasswordSelect,
+    publicEmployeeSelect,
+    toPublicEmployee,
+} from '../employee/public-employee.js'
 import { Repository } from 'typeorm'
 import { InjectRepository } from '@nestjs/typeorm'
 import { LoginDto } from './dto/login.dto.js'
@@ -27,9 +32,12 @@ export class AuthService {
     ) {
         this.logger.log('Logging in employee')
         const { password } = loginEmployeeDto
-        const employee = await this.employeeRepository.findOne({ where: {
-            email: normalizeEmail(loginEmployeeDto.email)
-        }})
+        const employee = await this.employeeRepository.findOne({
+            select: employeeWithPasswordSelect,
+            where: {
+                email: normalizeEmail(loginEmployeeDto.email),
+            },
+        })
         if (!employee) {
             throw new UnauthorizedException('Invalid email or password')
         }
@@ -76,14 +84,6 @@ export class AuthService {
 
         return withServiceError(async () => {
             const employee = await this.employeeRepository.findOne({
-                select: {
-                    employeeId: true,
-                    name: true,
-                    email: true,
-                    department: true,
-                    employmentStatus: true,
-                    joiningDate: true
-                },
                 where: {
                     email
                 }
@@ -92,7 +92,7 @@ export class AuthService {
                 throw new NotFoundException('Employee profile is not found!')
             }
             return {
-                employee
+                employee: toPublicEmployee(employee)
             }
         }, {
             logger: this.logger,

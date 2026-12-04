@@ -9,9 +9,9 @@ export class EmployeeLoggerService {
 
     logErrorStack(message: string, error: unknown): void {
         if (error instanceof Error) {
-            console.log(`[EmployeeLogger] ${message}`, error.stack)
+            console.error(`[EmployeeLogger] ${message}`, error.stack)
         } else {
-            console.log(`[EmployeeLogger] ${message}`, error)
+            console.error(`[EmployeeLogger] ${message}`, error)
         }
     }
 }

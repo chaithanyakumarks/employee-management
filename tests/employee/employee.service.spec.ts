@@ -6,11 +6,13 @@ import {
 } from '@nestjs/common'
 import { Repository, ILike, QueryFailedError } from 'typeorm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ConfigService } from '@nestjs/config'
 import { EmployeeLoggerService } from '../../src/common/logger/employee-logger.service.js'
 import { UserRole } from '../../src/common/enums/user-role.enum.js'
 import { EmployeeService } from '../../src/employee/employee.service.js'
 import { EmployeeStatus } from '../../src/employee/entities/employee-status.enum.js'
 import { Employee } from '../../src/employee/entities/employee.entity.js'
+import { toPublicEmployee } from '../../src/employee/public-employee.js'
 import * as bcrypt from 'bcrypt'
 
 vi.mock('bcrypt', () => ({
@@ -46,16 +48,17 @@ describe('EmployeeService', () => {
     const employeeRepository = {
         findAndCount: vi.fn(),
         findOne: vi.fn(),
-        findOneBy: vi.fn(),
         save: vi.fn(),
         create: vi.fn((value: unknown) => value),
         delete: vi.fn(),
     }
     const logger = { log: vi.fn(), logErrorStack: vi.fn() }
+    const configService = { get: vi.fn(() => '10') }
 
     const service = new EmployeeService(
         employeeRepository as unknown as Repository<Employee>,
         logger as unknown as EmployeeLoggerService,
+        configService as unknown as ConfigService,
     )
 
     beforeEach(() => {
@@ -89,11 +92,10 @@ describe('EmployeeService', () => {
                     take: 10,
                     where: [{ department: 'Engineering' }],
                     order: { name: 'ASC' },
-                    select: expect.not.objectContaining({ password: true }),
                 }),
             )
             expect(result).toEqual({
-                employees: [safeEmployee],
+                employees: [toPublicEmployee(safeEmployee)],
                 pagination: {
                     total: 25,
                     page: 2,
@@ -141,7 +143,10 @@ describe('EmployeeService', () => {
             employeeRepository.findOne.mockResolvedValue(employee)
 
             await expect(service.fetchEmployeeById('EMP001')).resolves.toEqual({
-                employee,
+                employee: toPublicEmployee(employee),
+            })
+            expect(employeeRepository.findOne).toHaveBeenCalledWith({
+                where: { employeeId: 'EMP001' },
             })
         })
 
@@ -172,7 +177,7 @@ describe('EmployeeService', () => {
 
             const result = await service.createEmployee(createDto)
 
-            expect(bcrypt.hash).toHaveBeenCalledWith('password1', 12)
+            expect(bcrypt.hash).toHaveBeenCalledWith('password1', 10)
             expect(employeeRepository.create).toHaveBeenCalledWith(
                 expect.objectContaining({
                     email: 'ada@example.com',
@@ -243,7 +248,7 @@ describe('EmployeeService', () => {
     describe('updateEmployeeById', () => {
         it('updates only the fields that were sent', async () => {
             const stored = { ...employee }
-            employeeRepository.findOneBy.mockResolvedValue(stored)
+            employeeRepository.findOne.mockResolvedValue(stored)
             employeeRepository.save.mockImplementation(async (value) => value)
 
             const result = await service.updateEmployeeById('EMP001', {
@@ -267,7 +272,7 @@ describe('EmployeeService', () => {
 
         it('stores an updated email in lowercase', async () => {
             const stored = { ...employee }
-            employeeRepository.findOneBy.mockResolvedValue(stored)
+            employeeRepository.findOne.mockResolvedValue(stored)
             employeeRepository.save.mockImplementation(async (value) => value)
 
             await service.updateEmployeeById('EMP001', { email: 'New@Example.com' })
@@ -282,7 +287,7 @@ describe('EmployeeService', () => {
         })
 
         it('throws not found for an unknown id', async () => {
-            employeeRepository.findOneBy.mockResolvedValue(null)
+            employeeRepository.findOne.mockResolvedValue(null)
 
             await expect(
                 service.updateEmployeeById('MISSING', { name: 'Grace' }),
@@ -290,7 +295,7 @@ describe('EmployeeService', () => {
         })
 
         it('maps a unique constraint violation on save to a conflict', async () => {
-            employeeRepository.findOneBy.mockResolvedValue({ ...employee })
+            employeeRepository.findOne.mockResolvedValue({ ...employee })
             employeeRepository.save.mockRejectedValue(uniqueViolation())
 
             await expect(

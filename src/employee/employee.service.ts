@@ -1,10 +1,17 @@
 import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { EmployeeLoggerService } from '../common/logger/employee-logger.service.js';
+import { bcryptSaltRounds } from '../common/config/bcrypt-salt-rounds.js';
 import { withServiceError } from '../common/errors/with-service-error.js';
 import { normalizeEmail } from '../common/transforms/normalize-email.js';
 import { CreateEmployeeDto } from './dto/create.employee.dto.js';
 import { UpdateEmployeeDto } from './dto/update.employee.dto.js';
 import { Employee } from './entities/employee.entity.js';
+import {
+    employeeWithPasswordSelect,
+    publicEmployeeSelect,
+    toPublicEmployee,
+} from './public-employee.js';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EmployeeQueryDto } from './dto/employee.query.dto.js';
@@ -18,6 +25,7 @@ export class EmployeeService {
         @InjectRepository(Employee)
         private employeeRepository: Repository<Employee>,
         private readonly logger: EmployeeLoggerService,
+        private readonly configService: ConfigService,
     ) {}
 
     async createEmployee(
@@ -44,7 +52,7 @@ export class EmployeeService {
         return withServiceError(async () => {
             const hashedPassword = await bcrypt.hash(
                 createEmployeeDto.password,
-                12,
+                bcryptSaltRounds(this.configService),
             )
 
             const joiningDate = new Date(createEmployeeDto.joiningDate)
@@ -58,14 +66,7 @@ export class EmployeeService {
             const newEmployee = this.employeeRepository.create(employeeInfo);
             let employee = await this.employeeRepository.save(newEmployee);
             return {
-                employee: {
-                    employeeId: employee.employeeId,
-                    name: employee.name,
-                    email: employee.email,
-                    department: employee.department,
-                    employmentStatus: employee.employmentStatus,
-                    joiningDate: employee.joiningDate
-                }
+                employee: toPublicEmployee(employee)
             }
         }, {
             logger: this.logger,
@@ -121,7 +122,7 @@ export class EmployeeService {
             this.logger.log(`Fetched ${employees.length} employees`);
 
             return {
-                employees,
+                employees: employees.map(toPublicEmployee),
                 pagination: {
                     total,
                     page: currentPage,
@@ -150,7 +151,7 @@ export class EmployeeService {
                 throw new NotFoundException(`Employee with id ${id} is not found!`)
             }
             return {
-                employee
+                employee: toPublicEmployee(employee)
             }
         }, {
             logger: this.logger,
@@ -177,8 +178,11 @@ export class EmployeeService {
                 throw new BadRequestException(`Nothing to update on the Employee with ID ${id}`);
         }
         return withServiceError(async () => {
-            const employee = await this.employeeRepository.findOneBy({
-                employeeId: id
+            const employee = await this.employeeRepository.findOne({
+                select: employeeWithPasswordSelect,
+                where: {
+                    employeeId: id,
+                },
             })
             if (employee) {
                 if (updateEmployeeDto.name !== undefined) {
@@ -200,7 +204,7 @@ export class EmployeeService {
                 if (updateEmployeeDto.password !== undefined) {
                     const hashedPassword = await bcrypt.hash(
                             updateEmployeeDto.password,
-                            12
+                            bcryptSaltRounds(this.configService),
                     )
                     employee.password = hashedPassword
                 }
@@ -209,14 +213,7 @@ export class EmployeeService {
                 }
                 let savedEmployee = await this.employeeRepository.save(employee)
                 return {
-                    employee: {
-                        employeeId: savedEmployee.employeeId,
-                        name: savedEmployee.name,
-                        email: savedEmployee.email,
-                        department: savedEmployee.department,
-                        employmentStatus: savedEmployee.employmentStatus,
-                        joiningDate: savedEmployee.joiningDate
-                    },
+                    employee: toPublicEmployee(savedEmployee),
                     message: "Employee has been updated successfully"
                 }
             } else {

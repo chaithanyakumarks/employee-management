@@ -13,6 +13,7 @@ import { NormalizeEmail } from '../../common/transforms/normalize-email.js';
 
 export class CreateEmployeeDto {
   @ApiProperty({ example: 'Ada Lovelace', maxLength: 100 })
+  @IsNotEmpty()
   @IsString()
   @MaxLength(100)
   name: string;
@@ -20,10 +21,12 @@ export class CreateEmployeeDto {
   @ApiProperty({ example: 'ada@example.com' })
   @NormalizeEmail()
   @IsEmail()
+  @IsNotEmpty()
   @MaxLength(100)
   email: string;
 
-  @ApiProperty({ example: 'Engineering' })
+  @ApiProperty({ example: 'Engineering', maxLength: 20 })
+  @IsNotEmpty()
   @IsString()
   @MaxLength(20)
   department: string;
@@ -38,6 +41,7 @@ export class CreateEmployeeDto {
 
   @ApiProperty({ example: 'EMP001', maxLength: 20 })
   @IsString()
+  @IsNotEmpty()
   @MaxLength(15)
   @MinLength(5)
   employeeId: string;

@@ -7,6 +7,7 @@ import * as bcrypt from 'bcrypt'
 
 import { Employee } from '../../employee/entities/employee.entity.js'
 import { UserRole } from '../../common/enums/user-role.enum.js'
+import { bcryptSaltRounds } from '../../common/config/bcrypt-salt-rounds.js'
 import { normalizeEmail } from '../../common/transforms/normalize-email.js'
 
 async function bootstrap() {
@@ -40,7 +41,7 @@ async function bootstrap() {
             return
         }
 
-        const hashedPassword = await bcrypt.hash(password, 12);
+        const hashedPassword = await bcrypt.hash(password, bcryptSaltRounds(configService));
         const admin = repository.create({
             name,
             email,
