@@ -2,7 +2,7 @@ import 'reflect-metadata'
 import { NestFactory } from '@nestjs/core'
 import { AppModule } from './app.module.js'
 import { ValidationPipe } from '@nestjs/common/pipes/validation.pipe.js'
-import { UtilsInterceptor } from './common/interceptors/utils.interceptor.js'
+import { ApiEnvelopeInterceptor } from './common/interceptors/api-envelope.interceptor.js'
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger'
 import { ClassSerializerInterceptor } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
@@ -55,7 +55,7 @@ async function bootstrap() {
     },
   })
 
-  app.useGlobalInterceptors(new UtilsInterceptor())
+  app.useGlobalInterceptors(new ApiEnvelopeInterceptor())
 
   await app.listen(process.env.PORT ?? 3000)
 }

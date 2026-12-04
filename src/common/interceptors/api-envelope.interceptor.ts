@@ -8,7 +8,7 @@ interface ApiResponse<T> {
 }
 
 @Injectable()
-export class UtilsInterceptor<T> implements NestInterceptor<T, ApiResponse<T>> {
+export class ApiEnvelopeInterceptor<T> implements NestInterceptor<T, ApiResponse<T>> {
   
   intercept(
     context: ExecutionContext, 

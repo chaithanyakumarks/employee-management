@@ -3,7 +3,7 @@ import {
     HttpException,
     InternalServerErrorException,
 } from '@nestjs/common'
-import { EmployeeLoggerService } from '../../employee-logger/employee-logger.service.js'
+import { EmployeeLoggerService } from '../logger/employee-logger.service.js'
 import { isUniqueViolation } from '../database/is-unique-violation.js'
 
 type ServiceErrorOptions = {

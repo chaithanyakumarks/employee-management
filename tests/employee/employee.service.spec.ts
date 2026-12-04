@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common'
 import { Repository, ILike, QueryFailedError } from 'typeorm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { EmployeeLoggerService } from '../../src/employee-logger/employee-logger.service.js'
+import { EmployeeLoggerService } from '../../src/common/logger/employee-logger.service.js'
 import { UserRole } from '../../src/common/enums/user-role.enum.js'
 import { EmployeeService } from '../../src/employee/employee.service.js'
 import { EmployeeStatus } from '../../src/employee/entities/employee-status.enum.js'

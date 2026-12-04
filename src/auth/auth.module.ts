@@ -4,7 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import type { JwtModuleOptions } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { EmployeeLoggerService } from '../employee-logger/employee-logger.service.js';
+import { EmployeeLoggerService } from '../common/logger/employee-logger.service.js';
 import { Employee } from '../employee/entities/employee.entity.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';

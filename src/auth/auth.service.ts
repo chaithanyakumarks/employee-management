@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common'
 import { withServiceError } from '../common/errors/with-service-error.js'
-import { EmployeeLoggerService } from '../employee-logger/employee-logger.service.js'
+import { EmployeeLoggerService } from '../common/logger/employee-logger.service.js'
 import { normalizeEmail } from '../common/transforms/normalize-email.js'
 import { Employee } from '../employee/entities/employee.entity.js'
 import { Repository } from 'typeorm'

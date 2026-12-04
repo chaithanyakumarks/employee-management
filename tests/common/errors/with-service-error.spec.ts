@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common'
 import { QueryFailedError } from 'typeorm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { EmployeeLoggerService } from '../../../src/employee-logger/employee-logger.service.js'
+import { EmployeeLoggerService } from '../../../src/common/logger/employee-logger.service.js'
 import { withServiceError } from '../../../src/common/errors/with-service-error.js'
 
 const uniqueViolation = () =>

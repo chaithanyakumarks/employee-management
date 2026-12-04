@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as bcrypt from 'bcrypt'
 import { AuthService } from '../../src/auth/auth.service.js'
 import { UserRole } from '../../src/common/enums/user-role.enum.js'
-import { EmployeeLoggerService } from '../../src/employee-logger/employee-logger.service.js'
+import { EmployeeLoggerService } from '../../src/common/logger/employee-logger.service.js'
 import { EmployeeStatus } from '../../src/employee/entities/employee-status.enum.js'
 import { Employee } from '../../src/employee/entities/employee.entity.js'
 

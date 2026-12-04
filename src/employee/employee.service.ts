@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
-import { EmployeeLoggerService } from '../employee-logger/employee-logger.service.js';
+import { EmployeeLoggerService } from '../common/logger/employee-logger.service.js';
 import { withServiceError } from '../common/errors/with-service-error.js';
 import { normalizeEmail } from '../common/transforms/normalize-email.js';
 import { CreateEmployeeDto } from './dto/create.employee.dto.js';
